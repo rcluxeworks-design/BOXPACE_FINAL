@@ -28,6 +28,7 @@ export async function onRequest({ request, env }) {
       if (!state || typeof state !== "object" || COLLECTIONS.some((key) => !Array.isArray(state[key]))) return reply({ error: "Invalid dashboard data." }, 400);
       const properties = state.properties;
       if (properties.some((item) => !item || typeof item.id !== "string" || !/^[\w-]{1,100}$/.test(item.id))) return reply({ error: "Invalid property record." }, 400);
+      if (properties.some((item) => item.photos !== undefined && (!Array.isArray(item.photos) || item.photos.length > 30))) return reply({ error: "Each property can have up to 30 photos." }, 400);
 
       // Move new photos into Supabase Storage so property records stay small.
       const photosNotMoved = await offloadPhotos(env, properties);
