@@ -51,8 +51,15 @@ export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === "/admin" || pathname === "/admin/") {
-      const desk = new URL("/desk", request.url);
-      return env.ASSETS.fetch(new Request(desk, request));
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: "https://boxpace-hostings-desk.wrysundae8192.chatgpt.site/",
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Robots-Tag": "noindex"
+        }
+      });
     }
     const handler = routes[pathname.replace(/\/+$/, "")];
     if (handler) return handler({ request, env, ctx });
