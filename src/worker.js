@@ -1,3 +1,4 @@
+import { checkDeskAuth } from "../lib/guard.js";
 // One Cloudflare Worker that serves everything:
 //   - /api/*        -> the backend handlers in functions/api/
 //   - everything else -> the static website in website/ (through the ASSETS binding)
@@ -60,6 +61,12 @@ export default {
           "X-Robots-Tag": "noindex"
         }
       });
+    }
+    if (pathname === "/api/hostings-access") {
+      if (request.method !== "POST") return reply({error:"POST required"},405);
+      const auth = await checkDeskAuth(request, env, createStore(env));
+      if (!auth.ok) return auth.response;
+      return new Response(null, {status:204, headers:{"X-Boxpace-Access":"verified","Cache-Control":"no-store"}});
     }
     const handler = routes[pathname.replace(/\/+$/, "")];
     if (handler) return handler({ request, env, ctx });
