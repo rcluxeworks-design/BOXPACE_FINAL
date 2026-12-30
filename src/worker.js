@@ -1,3 +1,4 @@
+import { admin, adminPath } from "./hostings.js";
 import { checkDeskAuth } from "../lib/guard.js";
 // One Cloudflare Worker that serves everything:
 //   - /api/*        -> the backend handlers in functions/api/
@@ -51,17 +52,7 @@ export async function refreshStalestCalendars(env, batch = CRON_BATCH) {
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname === "/admin" || pathname === "/admin/") {
-      return new Response(null, {
-        status: 302,
-        headers: {
-          Location: "https://boxpace-hostings-desk.wrysundae8192.chatgpt.site/",
-          "Cache-Control": "no-store",
-          "Referrer-Policy": "no-referrer",
-          "X-Robots-Tag": "noindex"
-        }
-      });
-    }
+    if (adminPath(pathname)) return admin(request);
     if (pathname === "/api/hostings-access") {
       if (request.method !== "POST") return reply({error:"POST required"},405);
       const auth = await checkDeskAuth(request, env, createStore(env));
