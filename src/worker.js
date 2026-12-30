@@ -50,6 +50,10 @@ export async function refreshStalestCalendars(env, batch = CRON_BATCH) {
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    if (pathname === "/admin" || pathname === "/admin/") {
+      const desk = new URL("/desk", request.url);
+      return env.ASSETS.fetch(new Request(desk, request));
+    }
     const handler = routes[pathname.replace(/\/+$/, "")];
     if (handler) return handler({ request, env, ctx });
     if (pathname.startsWith("/api/")) return reply({ error: "Not found." }, 404);
