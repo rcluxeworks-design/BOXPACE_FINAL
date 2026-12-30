@@ -27,7 +27,7 @@ export async function admin(request) {
     headers.set("Content-Type",request.headers.get("Content-Type") || "");
   }
   const session = request.headers.get("Cookie")?.match(/(?:^|;\s*)(__Host-bpdesk=[a-f0-9-]{72})(?:;|$)/);
-  if (session) headers.set("Cookie",session[1]);
+  if (session) headers.set("X-Boxpace-Session",session[1].split("=")[1]);
   headers.set("Accept",request.headers.get("Accept") || "*/*");
   const target = entry ? (write ? "/desk-login" : "/") : path;
   let upstream;
@@ -39,9 +39,9 @@ export async function admin(request) {
   const out = new Headers({"Cache-Control":"private, no-store","Referrer-Policy":"same-origin",
     "X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY","X-Content-Type-Options":"nosniff"});
   if (upstream.status === 303 && write && (entry || path === "/desk-lock")) {
-    const cookie = upstream.headers.get("Set-Cookie");
-    if (!cookie || !/^__Host-bpdesk=[a-f0-9-]*;/.test(cookie)) return fail(502);
-    out.set("Set-Cookie",cookie);
+    const token = upstream.headers.get("Set-Cookie")?.match(/^__Host-bpdesk=([a-f0-9-]{72});/)?.[1];
+    if (entry && !token) return fail(502);
+    out.set("Set-Cookie","__Host-bpdesk="+(entry ? token : "")+"; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age="+(entry ? 28800 : 0));
     out.set("Location","/admin");
     return new Response(null,{status:303,headers:out});
   }
