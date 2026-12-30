@@ -7,7 +7,7 @@ import { reply } from "../../lib/http.js";
 const publicFields = [
   "id", "name", "area", "type", "description", "highlights", "bedrooms", "beds", "minimumStay",
   "bathrooms", "guests", "checkin", "checkout", "weekdayRate", "weekendRate",
-  "seasonalRate", "seasonalFrom", "seasonalTo", "amenities", "rules", "cancellation", "photos", "availability", "updatedAt",
+  "rateByDate", "seasonalRate", "seasonalFrom", "seasonalTo", "amenities", "rules", "cancellation", "photos", "availability", "updatedAt",
 ];
 
 export async function onRequest({ request, env }) {

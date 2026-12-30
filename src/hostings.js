@@ -1,9 +1,9 @@
 // Keep the admin session on boxpace.in. Never forward visitor credentials or
 // arbitrary paths to the Hostings origin.
 const hostings = "https://boxpace-hostings-desk.wrysundae8192.chatgpt.site";
-const resources = new Set(["/api/data", "/api/invoices", "/desk-lock",
+const resources = new Set(["/api/owner-invoices", "/api/team-session", "/api/data", "/api/invoices", "/desk-lock",
   "/billing/logo.png", "/billing/Regular.ttf", "/billing/Bold.ttf",
-  "/icon-180.png", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"]);
+  "/valley.svg", "/retreat.svg", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"]);
 export function adminPath(path) {
   return path === "/admin" || path === "/admin/" || resources.has(path) ||
     /^\/_next\/static\/[a-zA-Z0-9_.\/-]+$/.test(path);
@@ -11,7 +11,9 @@ export function adminPath(path) {
 export async function admin(request) {
   const url = new URL(request.url);
   const path = url.pathname;
-  const entry = path === "/admin" || path === "/admin/";
+  const team = path === "/api/team-session";
+  if (team && request.method !== "POST") return new Response(null,{status:405});
+  const entry = team || path === "/admin" || path === "/admin/";
   const method = request.method;
   const headers = new Headers();
   const write = !["GET","HEAD"].includes(method);
@@ -21,7 +23,7 @@ export async function admin(request) {
   if (url.hostname !== "boxpace.in" && url.hostname !== "www.boxpace.in") return fail(404);
   if (write) {
     if (request.headers.get("Origin") !== url.origin) return fail(403);
-    if (!(method === "POST" && (entry || path === "/desk-lock" || path === "/api/invoices")) &&
+    if (!(method === "POST" && (entry || path === "/desk-lock" || path === "/api/invoices" || path === "/api/owner-invoices")) &&
         !(method === "PUT" && path === "/api/data")) return fail(405);
     headers.set("Origin",hostings);
     headers.set("Content-Type",request.headers.get("Content-Type") || "");
@@ -41,7 +43,9 @@ export async function admin(request) {
   if (upstream.status === 303 && write && (entry || path === "/desk-lock")) {
     const token = upstream.headers.get("Set-Cookie")?.match(/^__Host-bpdesk=([a-f0-9-]{72});/)?.[1];
     if (entry && !token) return fail(502);
-    out.set("Set-Cookie","__Host-bpdesk="+(entry ? token : "")+"; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age="+(entry ? 28800 : 0));
+    const lifetime = !entry ? "; Max-Age=0" : /Max-Age=2592000/i.test(upstream.headers.get("Set-Cookie")) ? "; Max-Age=2592000" : "";
+    out.set("Set-Cookie","__Host-bpdesk="+(entry ? token : "")+"; Path=/; Secure; HttpOnly; SameSite=Lax"+lifetime);
+    if (team) return new Response(null,{status:204,headers:out});
     out.set("Location","/admin");
     return new Response(null,{status:303,headers:out});
   }
