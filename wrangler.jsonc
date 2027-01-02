@@ -1,6 +1,7 @@
 {
   // Must match the name of the Worker in the Cloudflare dashboard so Git deployments update it.
   "name": "boxpace-final",
+  "build": { "command": "node test/team-session.mjs" },
   "main": "src/worker.js",
   "compatibility_date": "2026-01-01",
 
